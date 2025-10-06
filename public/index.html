@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Refresh Token Demo</title>
+</head>
+
+<body>
+    <h2>Cookie-based Login</h2>
+    <input id="username" placeholder="Username" value="user"><br>
+    <input id="password" placeholder="Password" value="1234"><br>
+    <button onclick="login()">Login</button>
+    <button onclick="protected()">Access Protected</button>
+    <button onclick="logout()">Logout</button>
+
+    <pre id="output"></pre>
+
+    <script>
+        async function login() {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            const data = await res.json();
+            document.getElementById('output').innerText = JSON.stringify(data, null, 2);
+        }
+
+        async function protected() {
+            const res = await fetch('/api/auth/protected');
+            if (res.status === 401) {
+                const refreshed = await fetch('/api/auth/refresh', { method: 'POST' });
+                if (refreshed.ok) {
+                    const retry = await fetch('/api/auth/protected');
+                    if (retry.ok) {
+                        const data = await retry.json();
+                        document.getElementById('output').innerText = JSON.stringify(data, null, 2);
+                    }
+                } else {
+                    logout();
+                }
+            } else {
+                const data = await res.json();
+                document.getElementById('output').innerText = JSON.stringify(data, null, 2);
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            document.getElementById('output').innerText = 'Logged out (cookies cleared)';
+        }
+    </script>
+</body>
+
+</html>
